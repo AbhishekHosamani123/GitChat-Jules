@@ -244,6 +244,11 @@ pnpm drizzle-kit generate  # Generate migration SQL
 pnpm drizzle-kit migrate   # Apply migrations
 ```
 
+### Database Connection Check
+```bash
+pnpm db:check              # Verify database connection and configuration
+```
+
 ## API Usage Examples
 
 ### Analyze a Repository
