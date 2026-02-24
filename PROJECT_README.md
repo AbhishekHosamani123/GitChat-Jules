@@ -387,6 +387,36 @@ The application is ready for deployment to Manus hosting or other platforms:
 
 For external hosting (Railway, Render, Vercel), ensure all environment variables are properly configured and database migrations are applied.
 
+### Deployment to Render
+
+This project can be deployed to Render as a Web Service.
+
+1.  **Create a New Web Service**
+    - Connect your GitHub repository.
+    - Select "Node" as the runtime.
+
+2.  **Build Command**
+    ```bash
+    pnpm install && pnpm build
+    ```
+
+3.  **Start Command**
+    ```bash
+    pnpm start
+    ```
+
+4.  **Environment Variables**
+    Add the same environment variables as listed in the "Installation" section:
+    - `GITHUB_API_TOKEN`
+    - `GEMINI_API_KEY`
+    - `SUPABASE_URL`
+    - `SUPABASE_ANON_KEY`
+    - `DATABASE_URL`
+    - `JWT_SECRET`
+    - `VITE_APP_ID`
+    - `OAUTH_SERVER_URL`
+    - `VITE_OAUTH_PORTAL_URL`
+
 ### Deployment to Vercel
 
 This project is configured for deployment on Vercel as a full-stack application (React frontend + Express backend as serverless functions).
