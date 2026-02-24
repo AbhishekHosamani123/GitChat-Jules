@@ -1,6 +1,6 @@
 // Vercel serverless function handler
 import type { Request, Response } from "express";
-import { createApp } from "../server/_core/app.js";
+import { createApp } from "../server/_core/app";
 
 const appPromise = createApp();
 
