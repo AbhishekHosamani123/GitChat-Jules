@@ -11,7 +11,12 @@ let client: ReturnType<typeof postgres> | null = null;
 export async function getDb() {
   if (!_db && process.env.DATABASE_URL) {
     try {
-      client = postgres(process.env.DATABASE_URL);
+      // Set max connections to 1 for serverless environments (like Vercel)
+      // to avoid exhausting the database connection pool.
+      const isServerless = !!process.env.VERCEL;
+      client = postgres(process.env.DATABASE_URL, {
+        max: isServerless ? 1 : undefined,
+      });
       _db = drizzle(client);
     } catch (error) {
       console.warn("[Database] Failed to connect:", error);
