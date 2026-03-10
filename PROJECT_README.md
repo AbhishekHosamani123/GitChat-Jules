@@ -244,6 +244,11 @@ pnpm drizzle-kit generate  # Generate migration SQL
 pnpm drizzle-kit migrate   # Apply migrations
 ```
 
+### Database Connection Check
+```bash
+pnpm db:check              # Verify database connection and configuration
+```
+
 ## API Usage Examples
 
 ### Analyze a Repository
@@ -381,3 +386,60 @@ The application is ready for deployment to Manus hosting or other platforms:
 4. Monitor application logs and analytics
 
 For external hosting (Railway, Render, Vercel), ensure all environment variables are properly configured and database migrations are applied.
+
+### Deployment to Render
+
+This project can be deployed to Render as a Web Service.
+
+1.  **Create a New Web Service**
+    - Connect your GitHub repository.
+    - Select "Node" as the runtime.
+
+2.  **Build Command**
+    ```bash
+    pnpm install && pnpm build
+    ```
+
+3.  **Start Command**
+    ```bash
+    pnpm start
+    ```
+
+4.  **Environment Variables**
+    Add the same environment variables as listed in the "Installation" section:
+    - `GITHUB_API_TOKEN`
+    - `GEMINI_API_KEY`
+    - `SUPABASE_URL`
+    - `SUPABASE_ANON_KEY`
+    - `DATABASE_URL`
+    - `JWT_SECRET`
+    - `VITE_APP_ID`
+    - `OAUTH_SERVER_URL`
+    - `VITE_OAUTH_PORTAL_URL`
+
+### Deployment to Vercel
+
+This project is configured for deployment on Vercel as a full-stack application (React frontend + Express backend as serverless functions).
+
+1.  **Push your code to GitHub.**
+2.  **Import the repository in Vercel.**
+3.  **Configure Environment Variables:**
+    Add the following environment variables in the Vercel project settings:
+    - `GITHUB_API_TOKEN`
+    - `GEMINI_API_KEY`
+    - `SUPABASE_URL`
+    - `SUPABASE_ANON_KEY`
+    - `DATABASE_URL` (Use a connection pooler URL like Supabase Transaction Pooler, port 6543)
+    - `JWT_SECRET`
+    - `VITE_APP_ID`
+    - `OAUTH_SERVER_URL`
+    - `VITE_OAUTH_PORTAL_URL`
+
+4.  **Database Connection:**
+    The application is optimized for Vercel serverless environment and will automatically limit database connections to 1 per lambda execution to prevent pool exhaustion. Ensure you use a connection pooling service (like Supabase Transaction Pooler) for the `DATABASE_URL`.
+
+5.  **Build Settings:**
+    Vercel should automatically detect the settings. If needed:
+    - **Framework Preset**: Vite
+    - **Build Command**: `pnpm build`
+    - **Output Directory**: `dist/public`

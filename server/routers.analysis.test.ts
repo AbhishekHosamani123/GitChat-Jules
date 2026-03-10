@@ -1,6 +1,77 @@
-import { describe, expect, it, beforeEach } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { appRouter } from "./routers";
 import type { TrpcContext } from "./_core/context";
+
+// Mock dependencies
+vi.mock("./db.queries", () => ({
+  createChatSession: vi.fn().mockResolvedValue({ id: 123 }),
+  getSessionMessages: vi.fn().mockResolvedValue([]),
+  addMessage: vi.fn().mockResolvedValue({ id: 456 }),
+  getOrCreateAnalyzedRepo: vi.fn().mockResolvedValue({ id: 789 }),
+  getRepoMetadata: vi.fn().mockResolvedValue(null),
+  createRepoMetadata: vi.fn().mockResolvedValue({ id: 101 }),
+  trackUserQuery: vi.fn().mockResolvedValue({ id: 202 }),
+  getUserChatSessions: vi.fn().mockResolvedValue([]),
+  getChatSession: vi.fn().mockImplementation((id) => {
+    // Simulate finding a session for valid IDs, and null for others
+    if (id === 99999) return Promise.resolve(null);
+    return Promise.resolve({ id, userId: 1 });
+  }),
+}));
+
+vi.mock("./services/github", async () => {
+  const actual = await vi.importActual<typeof import("./services/github")>("./services/github");
+  return {
+    ...actual,
+    fetchRepositoryMetadata: vi.fn().mockResolvedValue({
+      owner: "facebook",
+      name: "react",
+      description: "A JavaScript library for building user interfaces",
+      url: "https://github.com/facebook/react",
+      stars: 200000,
+      forks: 40000,
+      language: "JavaScript",
+      topics: ["react", "javascript", "ui"],
+    }),
+    fetchRepositoryTree: vi.fn().mockResolvedValue([
+      { name: "README.md", path: "README.md", type: "file" },
+      { name: "package.json", path: "package.json", type: "file" },
+    ]),
+    fetchFileContent: vi.fn().mockResolvedValue("# React"),
+    fetchUserProfile: vi.fn().mockResolvedValue({
+      login: "torvalds",
+      name: "Linus Torvalds",
+      bio: "Creator of Linux",
+      avatar_url: "https://avatars.githubusercontent.com/u/1024?v=4",
+      public_repos: 100,
+      followers: 200000,
+      following: 0,
+    }),
+    fetchUserRepositories: vi.fn().mockResolvedValue([
+      {
+        owner: "torvalds",
+        name: "linux",
+        description: "Linux kernel source tree",
+        url: "https://github.com/torvalds/linux",
+        stars: 150000,
+        forks: 50000,
+        language: "C",
+      },
+    ]),
+    detectTechnologies: vi.fn().mockResolvedValue({
+      languages: ["JavaScript", "TypeScript"],
+      frameworks: ["React"],
+      tools: [],
+    }),
+  };
+});
+
+vi.mock("./services/gemini", () => ({
+  analyzeRepository: vi.fn().mockResolvedValue("Mock repository analysis"),
+  analyzeUserProfile: vi.fn().mockResolvedValue("Mock user profile analysis"),
+  performEnhancedAnalysis: vi.fn().mockResolvedValue("Mock enhanced analysis"),
+  generateChatResponse: vi.fn().mockResolvedValue("Mock chat response"),
+}));
 
 type AuthenticatedUser = NonNullable<TrpcContext["user"]>;
 
@@ -47,51 +118,30 @@ describe("Analysis Router", () => {
       }
     });
 
-    it(
-      "accepts valid GitHub URLs",
-      async () => {
-        const { ctx } = createAuthContext();
-        const caller = appRouter.createCaller(ctx);
+    it("accepts valid GitHub URLs", async () => {
+      const { ctx } = createAuthContext();
+      const caller = appRouter.createCaller(ctx);
 
-        try {
-          const result = await caller.analysis.analyzeRepository({
-            repoUrl: "https://github.com/facebook/react",
-          });
+      const result = await caller.analysis.analyzeRepository({
+        repoUrl: "https://github.com/facebook/react",
+      });
 
-          expect(result).toHaveProperty("sessionId");
-          expect(result).toHaveProperty("repoName");
-          expect(result.repoName).toBe("facebook/react");
-        } catch (error: unknown) {
-          // GitHub API rate limiting or network errors are acceptable in tests
-          if (error instanceof Error) {
-            expect(error.message).toBeDefined();
-          }
-        }
-      },
-      { timeout: 15000 }
-    );
+      expect(result).toHaveProperty("sessionId");
+      expect(result).toHaveProperty("repoName");
+      expect(result.repoName).toBe("facebook/react");
+    });
 
-    it(
-      "accepts owner/repo format",
-      async () => {
-        const { ctx } = createAuthContext();
-        const caller = appRouter.createCaller(ctx);
+    it("accepts owner/repo format", async () => {
+      const { ctx } = createAuthContext();
+      const caller = appRouter.createCaller(ctx);
 
-        try {
-          const result = await caller.analysis.analyzeRepository({
-            repoUrl: "facebook/react",
-          });
+      const result = await caller.analysis.analyzeRepository({
+        repoUrl: "facebook/react",
+      });
 
-          expect(result).toHaveProperty("sessionId");
-          expect(result.repoName).toBe("facebook/react");
-        } catch (error: unknown) {
-          if (error instanceof Error) {
-            expect(error.message).toBeDefined();
-          }
-        }
-      },
-      { timeout: 15000 }
-    );
+      expect(result).toHaveProperty("sessionId");
+      expect(result.repoName).toBe("facebook/react");
+    });
   });
 
   describe("analyzeUser", () => {
@@ -109,26 +159,16 @@ describe("Analysis Router", () => {
       }
     });
 
-    it(
-      "accepts valid GitHub username",
-      async () => {
-        const { ctx } = createAuthContext();
-        const caller = appRouter.createCaller(ctx);
+    it("accepts valid GitHub username", async () => {
+      const { ctx } = createAuthContext();
+      const caller = appRouter.createCaller(ctx);
 
-        try {
-          const result = await caller.analysis.analyzeUser({ username: "torvalds" });
+      const result = await caller.analysis.analyzeUser({ username: "torvalds" });
 
-          expect(result).toHaveProperty("sessionId");
-          expect(result).toHaveProperty("username");
-          expect(result.username).toBe("torvalds");
-        } catch (error: unknown) {
-          if (error instanceof Error) {
-            expect(error.message).toBeDefined();
-          }
-        }
-      },
-      { timeout: 15000 }
-    );
+      expect(result).toHaveProperty("sessionId");
+      expect(result).toHaveProperty("username");
+      expect(result.username).toBe("torvalds");
+    });
   });
 });
 
@@ -138,15 +178,8 @@ describe("Chat Router", () => {
       const { ctx } = createAuthContext();
       const caller = appRouter.createCaller(ctx);
 
-      try {
-        const sessions = await caller.chat.getSessions();
-        expect(Array.isArray(sessions)).toBe(true);
-      } catch (error: unknown) {
-        // Database errors are acceptable in test environment
-        if (error instanceof Error) {
-          expect(error.message).toBeDefined();
-        }
-      }
+      const sessions = await caller.chat.getSessions();
+      expect(Array.isArray(sessions)).toBe(true);
     });
   });
 
@@ -160,7 +193,7 @@ describe("Chat Router", () => {
         expect.fail("Should have thrown an error");
       } catch (error: unknown) {
         if (error instanceof Error) {
-          expect(error.message).toContain("Access denied") || expect(error.message).toBeDefined();
+          expect(error.message).toContain("Access denied to this session");
         }
       }
     });
